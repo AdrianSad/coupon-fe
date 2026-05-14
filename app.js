@@ -1,6 +1,6 @@
 (() => {
   const API_KEY = "coupons.apiBase";
-  const DEFAULT_API = "http://localhost:8080";
+  const DEFAULT_API = "coupon-production-680f.up.railway.app:8080";
   const MAX_LOG = 20;
 
   const $ = (sel) => document.querySelector(sel);
