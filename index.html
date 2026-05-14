@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Coupons - Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .badge { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white grid place-items-center font-bold">C</div>
+        <div>
+          <h1 class="text-lg font-semibold leading-tight">Coupons</h1>
+          <p class="text-xs text-slate-500">REST demo console</p>
+        </div>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <label for="apiBase" class="text-sm text-slate-600">API base</label>
+        <input id="apiBase"
+               class="w-72 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+               placeholder="http://localhost:8080" />
+        <button id="pingBtn"
+                class="text-sm rounded-md bg-slate-100 hover:bg-slate-200 px-3 py-1.5 border border-slate-300">
+          Ping
+        </button>
+        <span id="pingStatus" class="text-xs text-slate-500"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 grid gap-6 lg:grid-cols-2">
+
+    <!-- Create coupon -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+      <div class="px-5 py-4 border-b border-slate-200">
+        <h2 class="font-semibold">Create coupon</h2>
+        <p class="text-xs text-slate-500 mt-0.5"><code>POST /api/v1/coupons</code></p>
+      </div>
+      <form id="createForm" class="p-5 grid gap-3">
+        <label class="grid gap-1">
+          <span class="text-sm text-slate-600">Code</span>
+          <input name="code" required minlength="3" maxlength="64" value="WIOSNA"
+                 class="rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="grid gap-1">
+            <span class="text-sm text-slate-600">Max uses</span>
+            <input name="maxUses" type="number" min="1" value="10" required
+                   class="rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+          <label class="grid gap-1">
+            <span class="text-sm text-slate-600">Country (ISO-2)</span>
+            <input name="country" required pattern="[A-Za-z]{2}" maxlength="2" value="PL"
+                   class="uppercase rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+        </div>
+        <button class="mt-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 font-medium">
+          Create
+        </button>
+        <div id="createResult" class="hidden"></div>
+      </form>
+    </section>
+
+    <!-- Redeem coupon -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm">
+      <div class="px-5 py-4 border-b border-slate-200">
+        <h2 class="font-semibold">Redeem coupon</h2>
+        <p class="text-xs text-slate-500 mt-0.5"><code>POST /api/v1/coupons/{code}/redeem</code></p>
+      </div>
+      <form id="redeemForm" class="p-5 grid gap-3">
+        <div class="grid grid-cols-2 gap-3">
+          <label class="grid gap-1">
+            <span class="text-sm text-slate-600">Code</span>
+            <input name="code" required value="WIOSNA"
+                   class="rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+          <label class="grid gap-1">
+            <span class="text-sm text-slate-600">User ID</span>
+            <input name="userId" required value="user-1"
+                   class="rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+        </div>
+        <label class="grid gap-1">
+          <span class="text-sm text-slate-600 flex justify-between">
+            <span>Idempotency-Key (optional)</span>
+            <button type="button" id="genKey" class="text-indigo-600 hover:underline text-xs">generate UUID</button>
+          </span>
+          <input name="idemKey" placeholder="leave empty to skip the header"
+                 class="mono text-sm rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </label>
+        <label class="grid gap-1">
+          <span class="text-sm text-slate-600 flex justify-between">
+            <span>X-Forwarded-For (must geolocate to the coupon's country)</span>
+            <span id="ipPresets" class="flex gap-1 text-xs">
+              <button type="button" data-ip="83.16.0.1"     data-cc="PL" class="ipPreset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">PL</button>
+              <button type="button" data-ip="8.8.8.8"       data-cc="US" class="ipPreset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">US</button>
+              <button type="button" data-ip="78.46.105.39"  data-cc="DE" class="ipPreset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">DE</button>
+              <button type="button" data-ip="213.186.33.1"  data-cc="FR" class="ipPreset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">FR</button>
+              <button type="button" data-ip="81.2.69.142"   data-cc="GB" class="ipPreset px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">GB</button>
+            </span>
+          </span>
+          <input name="forwardedFor" value="83.16.0.1" placeholder="e.g. 8.8.8.8"
+                 class="mono text-sm rounded-md border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </label>
+        <button class="mt-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 font-medium">
+          Redeem
+        </button>
+        <div id="redeemResult" class="hidden"></div>
+      </form>
+    </section>
+
+    <!-- Activity log -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center">
+        <div>
+          <h2 class="font-semibold">Activity</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Last 20 requests this session</p>
+        </div>
+        <button id="clearLog"
+                class="ml-auto text-sm rounded-md bg-slate-100 hover:bg-slate-200 px-3 py-1.5 border border-slate-300">
+          Clear
+        </button>
+      </div>
+      <ul id="log" class="divide-y divide-slate-100">
+        <li class="px-5 py-6 text-sm text-slate-500">No requests yet.</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-6 py-8 text-xs text-slate-400">
+    Stateless demo client. API base URL is persisted in <code>localStorage</code>.
+  </footer>
+
+  <template id="logRow">
+    <li class="px-5 py-3 grid grid-cols-[auto_auto_1fr_auto] items-center gap-3">
+      <span class="method badge text-[11px] font-semibold uppercase rounded px-1.5 py-0.5"></span>
+      <span class="status badge text-[11px] font-mono rounded px-1.5 py-0.5"></span>
+      <span class="path mono text-xs truncate"></span>
+      <span class="latency badge text-[11px] text-slate-500"></span>
+      <details class="col-span-4 mt-1">
+        <summary class="text-xs text-slate-500 cursor-pointer">payload</summary>
+        <pre class="body mono text-xs bg-slate-50 border border-slate-200 rounded p-2 mt-1 whitespace-pre-wrap break-words"></pre>
+      </details>
+    </li>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>
